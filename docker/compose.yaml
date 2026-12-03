@@ -1,0 +1,72 @@
+name: crud
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  environment: &database-environment
+    DATABASE_URL: "postgresql://${CRUD_DB_USER:-crud}:${CRUD_DB_PASSWORD:?Set a URL-safe CRUD_DB_PASSWORD in docker/.env}@db:5432/${CRUD_DB_NAME:-crud}?schema=public"
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${CRUD_DB_NAME:-crud}
+      POSTGRES_USER: ${CRUD_DB_USER:-crud}
+      POSTGRES_PASSWORD: ${CRUD_DB_PASSWORD:?Set CRUD_DB_PASSWORD in docker/.env}
+    ports:
+      - "127.0.0.1:${CRUD_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    <<: *app
+    command: ["npm", "run", "prisma:deploy"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *app
+    env_file: ../backend/.env
+    environment:
+      <<: *database-environment
+      NODE_ENV: ${CRUD_NODE_ENV:-development}
+      PORT: "3000"
+    ports:
+      - "127.0.0.1:${CRUD_APP_PORT:-3000}:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-off: creates/updates the default admin from DEFAULT_ADMIN_* in backend/.env.
+  # Run with: docker compose run --rm seed
+  seed:
+    <<: *app
+    profiles: [tools]
+    env_file: ../backend/.env
+    command: ["npm", "run", "prisma:seed"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-data:

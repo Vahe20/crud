@@ -1,0 +1,60 @@
+.page {
+  display: grid;
+  min-block-size: 100dvh;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 0%, #ece8fb 0%, transparent 56%), var(--paper);
+}
+
+.card {
+  inline-size: min(100%, 480px);
+  padding: clamp(28px, 7vw, 56px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 72px #29204914;
+  text-align: center;
+
+  h1 {
+    margin: 14px 0 0;
+    font-size: clamp(24px, 6vw, 34px);
+    line-height: 1.15;
+    letter-spacing: -0.045em;
+  }
+}
+
+.code {
+  display: inline-block;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  background: #eeebfb;
+  color: var(--violet-dark);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.message {
+  margin: 12px 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.link {
+  display: inline-flex;
+  min-block-size: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 17px;
+  border-radius: var(--radius-md);
+  background: var(--violet-dark);
+  color: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+
+  &:hover {
+    background: var(--ink);
+  }
+}

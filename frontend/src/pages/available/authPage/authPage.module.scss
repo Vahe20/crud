@@ -1,0 +1,125 @@
+.page {
+  display: grid;
+  min-block-size: 100dvh;
+  place-items: center;
+  padding: clamp(20px, 5vw, 64px);
+  background: radial-gradient(ellipse at 50% 0%, #ece8fb 0%, transparent 56%), var(--paper);
+}
+
+.card {
+  inline-size: min(100%, 468px);
+  padding: clamp(24px, 6vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 72px #29204914;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 26px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.mark {
+  display: grid;
+  inline-size: 34px;
+  block-size: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0 0 22px;
+  font-size: clamp(26px, 6vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-block-end: 24px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+
+  button {
+    min-block-size: 40px;
+    padding: 8px;
+    border: 0;
+    border-radius: calc(var(--radius-md) - 4px);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--surface);
+    color: var(--violet-dark);
+    box-shadow: 0 1px 4px #2920491f;
+  }
+}
+
+.form {
+  display: grid;
+  gap: 16px;
+
+  label {
+    display: grid;
+    gap: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  input {
+    inline-size: 100%;
+    min-block-size: 46px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+  }
+
+  input:focus-visible {
+    border-color: var(--violet);
+  }
+}
+
+.feedback {
+  color: var(--danger);
+  font-size: 13px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.submit {
+  min-block-size: 46px;
+  padding: 11px 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--violet-dark);
+  color: var(--surface);
+  font-weight: 700;
+
+  &:hover:not(:disabled) {
+    background: var(--ink);
+  }
+}

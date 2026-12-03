@@ -1,0 +1,259 @@
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: clamp(30px, 6vw, 72px) 20px;
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 5vw, 34px);
+    letter-spacing: -0.05em;
+  }
+}
+
+.notice {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+
+  &:empty {
+    margin: 0;
+  }
+}
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.empty {
+  margin: 0;
+  padding: 30px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+
+  th,
+  td {
+    padding: 14px clamp(12px, 3vw, 24px);
+    text-align: left;
+  }
+
+  th {
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+
+    &:nth-child(2) {
+      width: clamp(96px, 24%, 180px);
+    }
+
+    &:last-child {
+      width: clamp(96px, 30%, 210px);
+    }
+  }
+
+  tbody tr + tr {
+    border-top: 1px solid var(--line);
+  }
+
+  td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+
+  td:first-child {
+    strong,
+    span {
+      display: block;
+    }
+
+    span {
+      margin-top: 4px;
+      color: var(--muted);
+    }
+  }
+}
+
+.role,
+.admin {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin {
+  background: var(--violet-light);
+  color: var(--violet-dark);
+}
+
+.rowActions,
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.primary,
+.action,
+.dangerButton {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.primary {
+  background: var(--violet-dark);
+  color: var(--surface);
+
+  &:hover:enabled {
+    background: var(--ink);
+  }
+}
+
+.action {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--violet-dark);
+
+  &:hover:not(:disabled) {
+    background: var(--violet-light);
+  }
+}
+
+.deleteAction {
+  color: var(--danger);
+
+  &:hover:enabled {
+    background: #fff2f2;
+  }
+}
+
+.dangerButton {
+  background: var(--danger);
+  color: var(--surface);
+
+  &:hover:enabled {
+    background: #7d2727;
+  }
+}
+
+.dialog {
+  width: min(calc(100% - 32px), 460px);
+  max-height: calc(100dvh - 32px);
+  padding: clamp(20px, 5vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 20px 60px #221c4226;
+  color: var(--ink);
+
+  &::backdrop {
+    background: #16151c75;
+  }
+
+  h2 {
+    margin: 0 0 20px;
+    font-size: 23px;
+    letter-spacing: -0.04em;
+  }
+
+  p {
+    overflow-wrap: anywhere;
+  }
+}
+
+.fields {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  label {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+  }
+}
+
+.dialogError {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+
+  &:empty {
+    margin: 0;
+  }
+}
+
+.dialogActions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 520px) {
+  .table {
+    th,
+    td {
+      padding-inline: 8px;
+    }
+  }
+
+  .rowActions {
+    align-items: stretch;
+    flex-direction: column;
+
+    .action {
+      padding-inline: 6px;
+      font-size: 12px;
+    }
+  }
+}
