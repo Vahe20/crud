@@ -9,6 +9,13 @@ backend/*
 !backend/prisma/**
 !backend/src/
 !backend/src/**
+!backendMongo/
+backendMongo/*
+!backendMongo/package.json
+!backendMongo/package-lock.json
+!backendMongo/tsconfig.json
+!backendMongo/src/
+!backendMongo/src/**
 !frontend/
 frontend/*
 !frontend/package.json

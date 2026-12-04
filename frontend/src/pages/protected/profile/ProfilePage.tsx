@@ -6,6 +6,7 @@ import { PasswordField } from '../../../components/passwordField';
 import { Axios } from '../../../config/axios';
 import type { User } from '../../../types/user';
 import { getApiErrorMessage } from '../../../utils/getApiErrorMessage';
+import { accountIdForApi } from '../../../utils/userApi';
 import { DeleteAccount } from './DeleteAccount';
 import styles from './profilePage.module.scss';
 
@@ -70,8 +71,8 @@ function AccountProfile({
     setAccountChangeMessage('');
 
     try {
-      const { data } = await Axios.patch<User>('/users/me', {
-        accountId: user.id,
+      const { data } = await Axios.patch<Pick<User, 'name' | 'email'>>('/users/me', {
+        accountId: accountIdForApi(user.id),
         name: dirtyFields.name ? name : undefined,
         email: dirtyFields.email ? email : undefined,
         password: password || undefined,

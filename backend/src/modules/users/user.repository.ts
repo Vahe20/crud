@@ -54,7 +54,7 @@ export class UserRepository {
     const result = await this.db.user.deleteMany({ where: { id, passwordHash } });
     return result.count === 1;
   }
-  delete(id: number) {
-    return this.db.user.delete({ where: { id }, select: publicUser });
+  async delete(id: number) {
+    await this.db.user.delete({ where: { id }, select: { id: true } });
   }
 }

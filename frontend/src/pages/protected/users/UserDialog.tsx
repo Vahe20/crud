@@ -53,40 +53,40 @@ export function UserDialog({ action, onCancel, onComplete }: UserDialogProps) {
     setPending(true);
     setError('');
     try {
-      let message;
       if (action.type === 'delete') {
         await Axios.delete(`/users/${action.user.id}`);
-        message = 'User deleted.';
-      } else {
-        const name = String(fields.get('name')).trim();
-        const password = String(fields.get('password'));
-        const role = fields.get('role') === 'ADMIN' ? 'ADMIN' : 'USER';
-        if (name.length < 2) {
-          setError('Enter a name with at least 2 characters.');
-          setPending(false);
-          return;
-        }
-
-        if (action.type === 'create') {
-          await Axios.post('/users', { name, email: normalizedEmail, role, password });
-          message = 'User added.';
-        } else {
-          const changes = {
-            name: name === action.user.name ? undefined : name,
-            email: emailChanged ? normalizedEmail : undefined,
-            role: role === action.user.role ? undefined : role,
-            password: password || undefined,
-          };
-          if (Object.values(changes).some((value) => value !== undefined)) {
-            await Axios.patch(`/users/${action.user.id}`, changes);
-            message = 'User updated.';
-          } else {
-            message = 'No changes to save.';
-          }
-        }
+        complete('User deleted.');
+        return;
       }
 
-      complete(message);
+      const name = String(fields.get('name')).trim();
+      const password = String(fields.get('password'));
+      const role = fields.get('role') === 'ADMIN' ? 'ADMIN' : 'USER';
+      if (name.length < 2) {
+        setError('Enter a name with at least 2 characters.');
+        setPending(false);
+        return;
+      }
+
+      if (action.type === 'create') {
+        await Axios.post('/users', { name, email: normalizedEmail, role, password });
+        complete('User added.');
+        return;
+      }
+
+      const changes = {
+        name: name === action.user.name ? undefined : name,
+        email: emailChanged ? normalizedEmail : undefined,
+        role: role === action.user.role ? undefined : role,
+        password: password || undefined,
+      };
+      if (Object.values(changes).every((value) => value === undefined)) {
+        complete('No changes to save.');
+        return;
+      }
+
+      await Axios.patch(`/users/${action.user.id}`, changes);
+      complete('User updated.');
     } catch (requestError) {
       if (isRequestTimeout(requestError)) {
         complete(

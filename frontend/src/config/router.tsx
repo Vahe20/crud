@@ -6,7 +6,7 @@ import MainLayout from '../layout/mainLayout';
 import NotFound from '../pages/available/notFound';
 import { ProfilePage } from '../pages/protected/profile';
 import { UsersPage } from '../pages/protected/users';
-import type { User } from '../types/user';
+import { normalizeUser, type ApiUser } from '../utils/userApi';
 import { Axios } from './axios';
 
 export const routes = createBrowserRouter([
@@ -17,8 +17,8 @@ export const routes = createBrowserRouter([
   {
     loader: async ({ request }) => {
       try {
-        const { data } = await Axios.get<{ user: User }>('/auth/me', { signal: request.signal });
-        return data.user;
+        const { data } = await Axios.get<{ user: ApiUser }>('/auth/me', { signal: request.signal });
+        return normalizeUser(data.user);
       } catch (error) {
         if (isAxiosError(error) && error.response?.status === 401) return redirect('/');
         throw error;
@@ -33,8 +33,8 @@ export const routes = createBrowserRouter([
         path: 'users',
         loader: async ({ request }) => {
           try {
-            const { data } = await Axios.get<User[]>('/users', { signal: request.signal });
-            return data;
+            const { data } = await Axios.get<ApiUser[]>('/users', { signal: request.signal });
+            return data.map(normalizeUser);
           } catch (error) {
             if (isAxiosError(error)) {
               if (error.response?.status === 401) return redirect('/');

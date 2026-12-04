@@ -4,6 +4,7 @@ import { PasswordField } from '../../../components/passwordField';
 import { Axios, isRequestTimeout } from '../../../config/axios';
 import type { User } from '../../../types/user';
 import { getApiErrorMessage } from '../../../utils/getApiErrorMessage';
+import { accountIdForApi } from '../../../utils/userApi';
 import styles from './profilePage.module.scss';
 
 type DeleteAccountProps = { user: User; disabled: boolean };
@@ -36,7 +37,9 @@ export function DeleteAccount({ user, disabled }: DeleteAccountProps) {
     setError('');
 
     try {
-      await Axios.delete('/users/me', { data: { accountId: user.id, currentPassword } });
+      await Axios.delete('/users/me', {
+        data: { accountId: accountIdForApi(user.id), currentPassword },
+      });
       dialog.current?.close();
       await navigate('/', { replace: true });
     } catch (requestError) {

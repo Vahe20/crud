@@ -18,6 +18,19 @@ COPY backend/ ./
 RUN DATABASE_URL=postgresql://crud@localhost:5432/crud npm run prisma:generate \
   && npm run build
 
+FROM node:24-bookworm-slim AS mongo-runtime
+WORKDIR /app/backendMongo
+COPY backendMongo/package.json backendMongo/package-lock.json ./
+RUN npm ci
+COPY backendMongo/tsconfig.json ./
+COPY backendMongo/src/ ./src/
+RUN npm run build
+COPY --from=frontend-build /app/frontend/dist/ /app/frontend/dist/
+ENV NODE_ENV=production
+USER node
+EXPOSE 3000
+CMD ["node", "--import", "tsx", "src/index.ts"]
+
 FROM backend-base AS runtime
 COPY --from=backend-build --chown=node:node /app/backend/ ./
 COPY --from=frontend-build --chown=node:node /app/frontend/dist/ /app/frontend/dist/

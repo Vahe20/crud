@@ -1,0 +1,30 @@
+# Dependencies
+/node_modules/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local database files
+*.db
+*.db-*
+
+# Generated files
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+
+# IDE settings
+.idea/
+.vscode/
+
+# Temporary files
+tmp/
+temp/
