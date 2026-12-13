@@ -1,11 +1,12 @@
 import express, { type RequestHandler } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { env } from './config/env';
+import { cookieSecure, env } from './config/env';
 import type { Database } from './config/database';
 import { createRequireAuth } from './middlewares/auth';
 import { errorHandler } from './middlewares/error-handler';
 import { notFound } from './middlewares/not-found';
+import { createSecurityHeaders } from './middlewares/security-headers';
 import path from 'node:path';
 import { AuthRepository } from './modules/auth/auth.repository';
 import { createAuthRouter } from './modules/auth/auth.routes';
@@ -30,6 +31,7 @@ export function createApp(database: Database) {
   const app = express();
 
   app.disable('x-powered-by');
+  app.use(createSecurityHeaders({ hsts: cookieSecure }));
   if (env.TRUSTED_PROXY_IPS.length > 0) app.set('trust proxy', env.TRUSTED_PROXY_IPS);
   if (clientOrigin) {
     app.use(
@@ -86,8 +88,12 @@ export function createApp(database: Database) {
   app.use('/api/auth', createAuthRouter(auth, requireAuth));
   app.use('/api/users', createUserRouter(users, requireAuth));
 
+  app.use(
+    '/assets',
+    express.static(path.join(frontendDist, 'assets'), { immutable: true, maxAge: '1y' }),
+  );
   app.use(express.static(frontendDist));
-  app.get(['/profile', '/users', '/admin', '/profile.html', '/admin.html'], serveFrontend);
+  app.get(['/profile', '/users'], serveFrontend);
   app.get('/{*page}', (req, res, next) => {
     if (/^\/api(?:\/|$)/i.test(req.path)) return next();
 

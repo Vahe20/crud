@@ -74,7 +74,7 @@ export function UsersPage() {
                         <Link className={styles.action} to="/profile">
                           Edit profile
                         </Link>
-                      ) : (
+                      ) : user.role === 'ADMIN' ? null : (
                         <>
                           <button
                             className={styles.action}

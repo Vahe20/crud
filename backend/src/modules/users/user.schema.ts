@@ -1,12 +1,10 @@
 import { z } from 'zod';
-import { Role } from '../../generated/prisma/enums';
+import { accountIdSchema } from '../../db/user-id';
 import { emailAddressSchema } from '../../utils/email';
 
-export const userIdSchema = z
-  .string()
-  .regex(/^[0-9]+$/)
-  .transform(Number)
-  .pipe(z.int().positive());
+export { routeUserIdSchema as userIdSchema } from '../../db/user-id';
+
+export const userRoles = ['ADMIN', 'USER'] as const;
 
 const profileSchema = z.object({
   name: z.string().trim().min(2),
@@ -15,16 +13,16 @@ const profileSchema = z.object({
 });
 
 export const createUserSchema = profileSchema.extend({
-  role: z.enum(Role).optional(),
+  role: z.enum(userRoles).optional(),
 });
 
 export const updateUserSchema = createUserSchema.partial();
 export const updateProfileSchema = profileSchema.partial().extend({
-  accountId: z.int().positive(),
+  accountId: accountIdSchema,
   currentPassword: z.string().min(1).optional(),
 });
 export const deleteProfileSchema = z.object({
-  accountId: z.int().positive(),
+  accountId: accountIdSchema,
   currentPassword: z.string().min(1),
 });
 

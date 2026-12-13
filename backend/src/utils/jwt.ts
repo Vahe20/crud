@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { createHash } from 'node:crypto';
 import { env } from '../config/env';
+import { userIdSchema } from '../db/user-id';
 
 export const ACCESS_TTL = 15 * 60;
 export const REFRESH_TTL = 7 * 24 * 60 * 60;
@@ -8,17 +9,17 @@ export const REFRESH_TTL = 7 * 24 * 60 * 60;
 const issuer = 'jwt-auth';
 const audience = 'jwt-auth-api';
 
-export function signAccessToken(userId: number, sessionId: string) {
+export function signAccessToken(userId: string, sessionId: string) {
   return jwt.sign({ type: 'access', sid: sessionId }, env.JWT_ACCESS_SECRET, {
     algorithm: 'HS256',
-    subject: String(userId),
+    subject: userId,
     issuer,
     audience,
     expiresIn: ACCESS_TTL,
   });
 }
 
-export function signRefreshToken(userId: number, sessionId: string, expiresAt: Date, jti: string) {
+export function signRefreshToken(userId: string, sessionId: string, expiresAt: Date, jti: string) {
   return jwt.sign(
     {
       type: 'refresh',
@@ -28,7 +29,7 @@ export function signRefreshToken(userId: number, sessionId: string, expiresAt: D
     env.JWT_REFRESH_SECRET,
     {
       algorithm: 'HS256',
-      subject: String(userId),
+      subject: userId,
       jwtid: jti,
       issuer,
       audience,
@@ -58,12 +59,12 @@ function verifySessionToken(token: string, type: 'access' | 'refresh', secret: s
     throw new Error('Invalid session token');
   }
 
-  const userId = Number(payload.sub);
-  if (!Number.isSafeInteger(userId) || userId <= 0 || String(userId) !== payload.sub) {
+  const userId = userIdSchema.safeParse(payload.sub);
+  if (!userId.success) {
     throw new Error('Invalid token subject');
   }
 
-  return { userId, sessionId: payload.sid, jti: payload.jti };
+  return { userId: userId.data, sessionId: payload.sid, jti: payload.jti };
 }
 
 export function verifyAccessToken(token: string) {

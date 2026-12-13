@@ -1,17 +1,15 @@
 import express, { type RequestHandler } from 'express';
 import cors from 'cors';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
-import { createDatabaseReadinessCheck } from './config/database-readiness';
-import { env } from './config/env';
-import { databaseSchema, prisma } from './config/prisma';
+import { cookieSecure, env } from './config/env';
+import type { Database } from './db/types';
 import { createRequireAuth } from './middlewares/auth';
 import { errorHandler } from './middlewares/error-handler';
 import { notFound } from './middlewares/not-found';
-import path from 'node:path';
-import { AuthRepository } from './modules/auth/auth.repository';
+import { createSecurityHeaders } from './middlewares/security-headers';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { AuthService } from './modules/auth/auth.service';
-import { UserRepository } from './modules/users/user.repository';
 import { createUserRouter } from './modules/users/user.routes';
 import { UserService } from './modules/users/user.service';
 
@@ -27,11 +25,11 @@ const serveFrontend: RequestHandler = (_req, res, next) => {
   });
 };
 
-export function createApp() {
+export function createApp(database: Database) {
   const app = express();
-  const checkDatabaseReadiness = createDatabaseReadinessCheck(env.DATABASE_URL);
 
   app.disable('x-powered-by');
+  app.use(createSecurityHeaders({ hsts: cookieSecure }));
   if (env.TRUSTED_PROXY_IPS.length > 0) app.set('trust proxy', env.TRUSTED_PROXY_IPS);
   if (clientOrigin) {
     app.use(
@@ -68,22 +66,26 @@ export function createApp() {
 
   app.get('/ready', async (_req, res) => {
     res.set('Cache-Control', 'no-store');
-    if (await checkDatabaseReadiness()) {
+    if (await database.checkReadiness()) {
       res.json({ status: 'ready' });
       return;
     }
     res.status(503).json({ status: 'unavailable' });
   });
 
-  const auth = new AuthService(new AuthRepository(prisma, databaseSchema));
-  const users = new UserService(new UserRepository(prisma));
+  const auth = new AuthService(database.auth);
+  const users = new UserService(database.users);
   const requireAuth = createRequireAuth(auth);
 
   app.use('/api/auth', createAuthRouter(auth, requireAuth));
   app.use('/api/users', createUserRouter(users, requireAuth));
 
+  app.use(
+    '/assets',
+    express.static(path.join(frontendDist, 'assets'), { immutable: true, maxAge: '1y' }),
+  );
   app.use(express.static(frontendDist));
-  app.get(['/profile', '/users', '/admin', '/profile.html', '/admin.html'], serveFrontend);
+  app.get(['/profile', '/users'], serveFrontend);
   app.get('/{*page}', (req, res, next) => {
     if (/^\/api(?:\/|$)/i.test(req.path)) return next();
 

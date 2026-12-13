@@ -17,6 +17,8 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 
   CLIENT_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // Overrides the Secure flag of auth cookies. By default it is enabled in production or with an HTTPS CLIENT_URL.
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
   TRUSTED_PROXY_IPS: z
     .string()
     .transform((value) => (value.trim() ? value.split(',').map((address) => address.trim()) : []))
@@ -32,6 +34,12 @@ export const env = envSchema.parse(process.env);
 if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
   throw new Error('JWT secrets must be different');
 }
+
+export const cookieSecure =
+  env.COOKIE_SECURE !== undefined
+    ? env.COOKIE_SECURE === 'true'
+    : env.NODE_ENV === 'production' ||
+      (env.CLIENT_URL !== undefined && new URL(env.CLIENT_URL).protocol === 'https:');
 
 const adminSchema = z.object({
   DEFAULT_ADMIN_EMAIL: emailAddressSchema,

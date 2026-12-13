@@ -1,4 +1,4 @@
-import type { AuthRepository } from './auth.repository';
+import type { AuthRepository } from '../../db/types';
 
 const cleanupInterval = 60_000;
 const cleanupBatchSize = 1000;

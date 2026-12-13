@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { PasswordField } from '../../../components/passwordField';
 import { Axios } from '../../../config/axios';
 import styles from './authPage.module.scss';
@@ -12,6 +12,7 @@ type AuthFields = { email: string; password: string; name?: string };
 export function AuthPage() {
   const [mode, setMode] = useState<AuthMode>('login');
   const navigate = useNavigate();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const isRegistering = mode === 'register';
   const serverError = 'root.server';
   const {
@@ -59,6 +60,11 @@ export function AuthPage() {
         <h1 id="auth-title" className={styles.title}>
           {title}
         </h1>
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
         <div className={styles.mode} role="group" aria-label="Account access">
           <button
             type="button"

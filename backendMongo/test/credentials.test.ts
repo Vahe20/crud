@@ -4,6 +4,7 @@ import { AuthRepository } from '../src/modules/auth/auth.repository';
 import type { AuthService } from '../src/modules/auth/auth.service';
 import { DuplicateEmailError, UserRepository } from '../src/modules/users/user.repository';
 import { UserService } from '../src/modules/users/user.service';
+import { hashPassword } from '../src/utils/password';
 import { openTestDatabase } from './mongo-fixture';
 
 process.env.NODE_ENV = 'test';
@@ -15,11 +16,12 @@ const newPassword = 'test-replacement-password';
 let authRepository: AuthRepository;
 let auth: AuthService;
 let users: UserService;
+let userRepository: UserRepository;
 
 beforeEach(async (t) => {
   assert.ok('after' in t);
   const { database } = await openTestDatabase(t);
-  const userRepository = new UserRepository(database.users);
+  userRepository = new UserRepository(database.users);
   authRepository = new AuthRepository(database.users, userRepository);
   const { AuthService } = await import('../src/modules/auth/auth.service');
   auth = new AuthService(authRepository);
@@ -132,4 +134,45 @@ test('account deletion requires the current password and revokes its sessions', 
   assert.equal(await users.deleteOwnAccount(id, originalPassword), true);
   await assertRevoked(session);
   assert.equal(await auth.login({ email, password: originalPassword }), null);
+});
+
+test('seed creates an administrator and revokes all of its sessions on password reset', async () => {
+  const email = 'seed-admin@example.test';
+  const seed = async (password: string) =>
+    userRepository.ensureDefaultAdmin({
+      email,
+      name: 'Admin',
+      passwordHash: await hashPassword(password),
+    });
+  await seed(originalPassword);
+
+  const firstSession = await auth.login({ email, password: originalPassword });
+  const secondSession = await auth.login({ email, password: originalPassword });
+  assert.ok(firstSession && secondSession);
+  assert.equal(firstSession.user.role, 'ADMIN');
+
+  await seed(newPassword);
+  await assertRevoked(firstSession);
+  await assertRevoked(secondSession);
+  assert.equal(await auth.login({ email, password: originalPassword }), null);
+  assert.equal((await auth.login({ email, password: newPassword }))?.user.role, 'ADMIN');
+});
+
+test('seed preserves the role, credentials and session of an existing member', async () => {
+  const email = 'seed-member@example.test';
+  const session = await auth.register({ email, name: 'Member', password: originalPassword });
+
+  await assert.rejects(
+    userRepository.ensureDefaultAdmin({
+      email,
+      name: 'Admin',
+      passwordHash: await hashPassword(newPassword),
+    }),
+    /belongs to a non-admin account/,
+  );
+
+  assert.equal((await auth.authenticate(session.accessToken))?.role, 'USER');
+  assert.ok(await auth.refresh(session.refreshToken));
+  assert.ok(await auth.login({ email, password: originalPassword }));
+  assert.equal(await auth.login({ email, password: newPassword }), null);
 });

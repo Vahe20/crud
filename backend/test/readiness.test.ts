@@ -3,26 +3,35 @@ import { createServer, type Socket } from 'node:net';
 import { test } from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
-import { createDatabaseReadinessCheck } from '../src/config/database-readiness';
+import { createPostgresDatabase } from '../src/db/postgres/database';
+import { createDatabaseReadinessCheck } from '../src/db/postgres/readiness';
 
 test('readiness follows database availability while liveness stays up', async (t) => {
   const db = await PGlite.create();
-  const databaseServer = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 0 });
-  t.after(() => db.close());
+  const databaseServer = new PGLiteSocketServer({
+    db,
+    host: '127.0.0.1',
+    port: 0,
+    maxConnections: 2,
+  });
   await databaseServer.start();
   let databaseRunning = true;
   t.after(async () => {
     if (databaseRunning) await databaseServer.stop();
+    await db.close();
   });
 
   process.env.NODE_ENV = 'test';
-  process.env.DATABASE_URL = `postgresql://test@${databaseServer.getServerConn()}/postgres`;
+  process.env.DB_PROVIDER = 'postgres';
+  const url = `postgresql://test@${databaseServer.getServerConn()}/postgres`;
   process.env.JWT_ACCESS_SECRET = 'a'.repeat(64);
   process.env.JWT_REFRESH_SECRET = 'b'.repeat(64);
   process.env.TRUSTED_PROXY_IPS = '192.0.2.10, 2001:db8:1::/64';
   const { createApp } = await import('../src/app');
 
-  const app = createApp();
+  const database = await createPostgresDatabase({ url, schema: 'public', maxConnections: 1 });
+  t.after(() => database.close());
+  const app = createApp(database);
   const trustProxy = app.get('trust proxy fn') as (address: string) => boolean;
   assert.equal(trustProxy('192.0.2.10'), true);
   assert.equal(trustProxy('2001:db8:1::5'), true);

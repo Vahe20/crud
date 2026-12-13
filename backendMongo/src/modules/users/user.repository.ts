@@ -8,6 +8,12 @@ type PasswordUpdate = Partial<UserData> & { passwordHash: string };
 export class DuplicateEmailError extends Error {}
 export class UserNotFoundError extends Error {}
 
+export class ProtectedAdministratorError extends Error {
+  constructor(operation: 'modified' | 'deleted') {
+    super(`Administrator accounts cannot be ${operation}`);
+  }
+}
+
 export function publicUser(user: User) {
   const { _id, name, email, role, createdAt, updatedAt } = user;
   return { id: _id.toHexString(), name, email, role, createdAt, updatedAt };
@@ -60,27 +66,32 @@ export class UserRepository {
     }
   }
 
-  async ensureDefaultAdmin(account: Omit<UserData, 'role'>) {
+  async ensureDefaultAdmin({ name, email, passwordHash }: Omit<UserData, 'role'>) {
     try {
-      await this.create({ ...account, role: 'ADMIN' });
+      await this.create({ name, email, passwordHash, role: 'ADMIN' });
     } catch (error) {
       if (!(error instanceof DuplicateEmailError)) throw error;
-      const existing = await this.users.findOne({ email: account.email }).select('role').lean();
-      if (existing?.role !== 'ADMIN') {
+      // An existing administrator gets the configured name and password, and loses all sessions.
+      const updated = await this.updateUser({ email, role: 'ADMIN' }, { name, passwordHash }, true);
+      if (!updated) {
         throw new Error('The default admin email belongs to a non-admin account', { cause: error });
       }
     }
   }
 
-  async update(id: string, data: Partial<Omit<UserData, 'passwordHash'>>) {
+  async update(id: string, data: Partial<Pick<UserData, 'name' | 'email'>>) {
     const user = await this.updateUser({ _id: id }, data);
     if (!user) throw new UserNotFoundError();
     return user;
   }
 
-  async replacePassword(id: string, data: PasswordUpdate) {
-    const user = await this.updateUser({ _id: id }, data, true);
-    if (!user) throw new UserNotFoundError();
+  async updateMember(id: string, data: Partial<UserData>) {
+    const user = await this.updateUser(
+      { _id: id, role: 'USER' },
+      data,
+      data.passwordHash !== undefined,
+    );
+    if (!user) return this.throwMemberWriteError(id, 'modified');
     return user;
   }
 
@@ -93,9 +104,18 @@ export class UserRepository {
     return result.deletedCount === 1;
   }
 
-  async delete(id: string) {
-    const deleted = await this.users.findByIdAndDelete(id).select('_id').lean();
-    if (!deleted) throw new UserNotFoundError();
+  async deleteMember(id: string) {
+    const result = await this.users.deleteOne({ _id: id, role: 'USER' });
+    if (!result.deletedCount) await this.throwMemberWriteError(id, 'deleted');
+  }
+
+  private async throwMemberWriteError(
+    id: string,
+    operation: 'modified' | 'deleted',
+  ): Promise<never> {
+    const user = await this.users.findById(id).select('role').lean();
+    if (user?.role === 'ADMIN') throw new ProtectedAdministratorError(operation);
+    throw new UserNotFoundError();
   }
 
   private async updateUser(

@@ -1,7 +1,22 @@
 import type { ErrorRequestHandler } from 'express';
-import { DuplicateEmailError, UserNotFoundError } from '../modules/users/user.repository';
+import {
+  DuplicateEmailError,
+  ProtectedAdministratorError,
+  UserNotFoundError,
+} from '../modules/users/user.repository';
 
-export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+function clientErrorStatus(error: unknown) {
+  if (typeof error !== 'object' || error === null || !('status' in error)) return undefined;
+  const { status } = error;
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : undefined;
+}
+
+export const errorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+
   if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
     res.status(400).json({ message: 'Invalid JSON body' });
     return;
@@ -14,6 +29,19 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
 
   if (error instanceof UserNotFoundError) {
     res.status(404).json({ message: 'User not found' });
+    return;
+  }
+
+  if (error instanceof ProtectedAdministratorError) {
+    res.status(403).json({ message: error.message });
+    return;
+  }
+
+  const status = clientErrorStatus(error);
+  if (status) {
+    res.status(status).json({
+      message: status === 413 ? 'Request body is too large' : 'Invalid request',
+    });
     return;
   }
 

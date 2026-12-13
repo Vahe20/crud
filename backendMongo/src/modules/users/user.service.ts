@@ -18,10 +18,12 @@ export class UserService {
   }
 
   async update(id: string, { password, ...user }: UpdateUserDto) {
-    if (password === undefined) return this.users.update(id, user);
+    const passwordHash = password === undefined ? undefined : await hashPassword(password);
+    return this.users.updateMember(id, { ...user, passwordHash });
+  }
 
-    const passwordHash = await hashPassword(password);
-    return this.users.replacePassword(id, { ...user, passwordHash });
+  updateOwnProfile(id: string, profile: Pick<UpdateUserDto, 'name' | 'email'>) {
+    return this.users.update(id, profile);
   }
 
   async updateOwnPassword(
@@ -42,7 +44,7 @@ export class UserService {
   }
 
   delete(id: string) {
-    return this.users.delete(id);
+    return this.users.deleteMember(id);
   }
 
   private async verifyCurrentPassword(id: string, currentPassword: string) {

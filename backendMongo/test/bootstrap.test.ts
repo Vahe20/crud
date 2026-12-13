@@ -154,6 +154,12 @@ test('persists the administrator, registered user and sessions across a backend 
     assert.equal(me.status, 200);
     assert.deepEqual(await me.json(), { user: stored.account });
 
+    const profile = await fetch(`${origin}/api/users/me`, {
+      headers: { cookie: stored.memberCookie },
+    });
+    assert.equal(profile.status, 200);
+    assert.deepEqual(await profile.json(), { user: stored.account });
+
     const users = await fetch(`${origin}/api/users`, { headers: { cookie: stored.adminCookie } });
     assert.equal(users.status, 200);
     const accounts = await users.json();
@@ -166,11 +172,30 @@ test('persists the administrator, registered user and sessions across a backend 
     );
 
     const headers = { cookie: stored.adminCookie };
+    const adminUrl = `${origin}/api/users/${stored.administratorId}`;
+    const protectedUpdate = await fetch(
+      adminUrl,
+      jsonRequest('PATCH', { name: 'Changed administrator' }, headers),
+    );
+    assert.equal(protectedUpdate.status, 403);
+    const protectedReset = await fetch(adminUrl, jsonRequest('PATCH', admin, headers));
+    assert.equal(protectedReset.status, 403);
+    const protectedDelete = await fetch(adminUrl, { method: 'DELETE', headers });
+    assert.equal(protectedDelete.status, 403);
+
     const account = await fetch(`${origin}/api/users/${stored.account.id}`, { headers });
     assert.equal(account.status, 200);
     assert.deepEqual(await account.json(), stored.account);
-    const missing = await fetch(`${origin}/api/users/${'0'.repeat(24)}`, { headers });
+    const missingUrl = `${origin}/api/users/${'0'.repeat(24)}`;
+    const missing = await fetch(missingUrl, { headers });
     assert.equal(missing.status, 404);
+    const missingUpdate = await fetch(
+      missingUrl,
+      jsonRequest('PATCH', { name: 'Missing account' }, headers),
+    );
+    assert.equal(missingUpdate.status, 404);
+    const missingDelete = await fetch(missingUrl, { method: 'DELETE', headers });
+    assert.equal(missingDelete.status, 404);
     const numericId = await fetch(`${origin}/api/users/1`, { headers });
     assert.equal(numericId.status, 400);
 

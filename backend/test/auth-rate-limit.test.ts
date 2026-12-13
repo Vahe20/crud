@@ -6,6 +6,7 @@ import express from 'express';
 import type { AuthService } from '../src/modules/auth/auth.service';
 
 process.env.NODE_ENV = 'test';
+process.env.DB_PROVIDER = 'postgres';
 process.env.DATABASE_URL = 'postgresql://test@127.0.0.1:1/test';
 process.env.JWT_ACCESS_SECRET = 'a'.repeat(64);
 process.env.JWT_REFRESH_SECRET = 'b'.repeat(64);
@@ -13,7 +14,7 @@ process.env.JWT_REFRESH_SECRET = 'b'.repeat(64);
 const authRoutes = import('../src/modules/auth/auth.routes');
 const credentials = { email: 'person@example.test', password: 'disposable-password' };
 const user = {
-  id: 1,
+  id: '1',
   name: 'Test user',
   email: credentials.email,
   role: 'USER' as const,

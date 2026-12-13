@@ -57,8 +57,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # One-off: creates/updates the default admin from DEFAULT_ADMIN_* in backend/.env.
-  # Run with: docker compose run --rm seed
   seed:
     <<: *app
     profiles: [tools]

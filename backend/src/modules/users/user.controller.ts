@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import type { ZodError } from 'zod';
+import { toApiUser } from '../../db/user-id';
 import { clearAuthCookies } from '../../utils/auth-cookies';
 import {
   createUserSchema,
@@ -18,7 +19,7 @@ function validationMessage(error: ZodError, fallback: string) {
 
 export function createUserController(service: UserService) {
   const list: RequestHandler = async (_req, res) => {
-    res.json(await service.list());
+    res.json((await service.list()).map(toApiUser));
   };
 
   const get: RequestHandler = async (req, res) => {
@@ -34,11 +35,11 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    res.json(user);
+    res.json(toApiUser(user));
   };
 
   const me: RequestHandler = (_req, res) => {
-    res.json({ user: res.locals.user });
+    res.json({ user: toApiUser(res.locals.user) });
   };
 
   const create: RequestHandler = async (req, res) => {
@@ -53,7 +54,7 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    res.status(201).json(await service.create(input.data));
+    res.status(201).json(toApiUser(await service.create(input.data)));
   };
 
   const update: RequestHandler = async (req, res) => {
@@ -69,12 +70,7 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    if (id.data === res.locals.user.id && input.data.password !== undefined) {
-      res.status(400).json({ message: 'Change your own password in your profile' });
-      return;
-    }
-
-    res.json(await service.update(id.data, input.data));
+    res.json(toApiUser(await service.update(id.data, input.data)));
   };
 
   const updateMe: RequestHandler = async (req, res) => {
@@ -95,7 +91,7 @@ export function createUserController(service: UserService) {
     }
 
     if (password === undefined) {
-      res.json(await service.update(userId, profile));
+      res.json(toApiUser(await service.updateOwnProfile(userId, profile)));
       return;
     }
 
@@ -113,7 +109,7 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    res.json(updated);
+    res.json(toApiUser(updated));
   };
 
   const deleteMe: RequestHandler = async (req, res) => {
@@ -123,13 +119,18 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    const userId = res.locals.user.id;
-    if (input.data.accountId !== userId) {
+    const user = await service.get(res.locals.user.id);
+    if (!user) {
+      res.status(404).json({ message: 'User not found' });
+      return;
+    }
+
+    if (input.data.accountId !== user.id) {
       res.status(409).json({ message: 'Account changed. Review your profile before deleting it.' });
       return;
     }
 
-    if (!(await service.deleteOwnAccount(userId, input.data.currentPassword))) {
+    if (!(await service.deleteOwnAccount(user.id, input.data.currentPassword))) {
       res.status(403).json({ message: 'Incorrect current password' });
       return;
     }
@@ -142,10 +143,6 @@ export function createUserController(service: UserService) {
     const id = userIdSchema.safeParse(req.params.id);
     if (!id.success) {
       res.status(400).json({ message: 'Invalid user ID' });
-      return;
-    }
-    if (id.data === res.locals.user.id) {
-      res.status(400).json({ message: 'You cannot delete your own admin account' });
       return;
     }
 

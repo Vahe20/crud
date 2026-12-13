@@ -12,6 +12,16 @@ import { Axios } from './axios';
 export const routes = createBrowserRouter([
   {
     path: '/',
+    loader: async ({ request }) => {
+      try {
+        await Axios.get('/auth/me', { signal: request.signal });
+        return redirect('/profile');
+      } catch {
+        // Not signed in, or the API is unreachable: show the sign-in form either way.
+        return null;
+      }
+    },
+    hydrateFallbackElement: <RouteLoading />,
     element: <AuthPage />,
   },
   {

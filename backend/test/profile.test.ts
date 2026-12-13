@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import type { UserService } from '../src/modules/users/user.service';
 
 process.env.NODE_ENV = 'test';
+process.env.DB_PROVIDER = 'postgres';
 process.env.DATABASE_URL = 'postgresql://test@127.0.0.1:1/test';
 process.env.JWT_ACCESS_SECRET = 'a'.repeat(64);
 process.env.JWT_REFRESH_SECRET = 'b'.repeat(64);
@@ -12,7 +13,7 @@ const controller = import('../src/modules/users/user.controller');
 
 async function updateProfile(t: TestContext, authenticatedId: number, body: unknown) {
   const user = {
-    id: authenticatedId,
+    id: String(authenticatedId),
     name: 'Updated name',
     email: 'account@example.test',
     role: 'USER' as const,
@@ -20,13 +21,13 @@ async function updateProfile(t: TestContext, authenticatedId: number, body: unkn
     updatedAt: new Date(0),
   };
   const service = {
-    update: t.mock.fn<UserService['update']>(async () => user),
+    updateOwnProfile: t.mock.fn<UserService['updateOwnProfile']>(async () => user),
     updateOwnPassword: t.mock.fn<UserService['updateOwnPassword']>(async () => user),
   };
   let status = 200;
   let responseBody: unknown;
   const response = {
-    locals: { user: { id: authenticatedId } },
+    locals: { user: { id: user.id } },
     status(code: number) {
       status = code;
       return this;
@@ -54,7 +55,7 @@ test('profile save rejects the original form after authentication changes accoun
 
   assert.equal(status, 409);
   assert.equal((responseBody as { code: string }).code, 'ACCOUNT_CHANGED');
-  assert.equal(service.update.mock.callCount(), 0);
+  assert.equal(service.updateOwnProfile.mock.callCount(), 0);
   assert.equal(service.updateOwnPassword.mock.callCount(), 0);
 });
 
@@ -66,7 +67,7 @@ test('profile password change rejects a form from a previous account before chec
   });
 
   assert.equal(status, 409);
-  assert.equal(service.update.mock.callCount(), 0);
+  assert.equal(service.updateOwnProfile.mock.callCount(), 0);
   assert.equal(service.updateOwnPassword.mock.callCount(), 0);
 });
 
@@ -74,7 +75,7 @@ test('profile save requires the account ID', async (t) => {
   const { service, status } = await updateProfile(t, 1, { name: 'Updated name' });
 
   assert.equal(status, 400);
-  assert.equal(service.update.mock.callCount(), 0);
+  assert.equal(service.updateOwnProfile.mock.callCount(), 0);
   assert.equal(service.updateOwnPassword.mock.callCount(), 0);
 });
 
@@ -85,8 +86,11 @@ test('profile save updates the authenticated account when the form account match
   });
 
   assert.equal(status, 200);
-  assert.equal(service.update.mock.callCount(), 1);
-  assert.deepEqual(service.update.mock.calls[0].arguments, [1, { name: 'Updated name' }]);
+  assert.equal(service.updateOwnProfile.mock.callCount(), 1);
+  assert.deepEqual(service.updateOwnProfile.mock.calls[0].arguments, [
+    '1',
+    { name: 'Updated name' },
+  ]);
   assert.equal(service.updateOwnPassword.mock.callCount(), 0);
   assert.equal((responseBody as { id: number }).id, 1);
 });
@@ -100,10 +104,10 @@ test('profile save allows a password change for the matching account', async (t)
   });
 
   assert.equal(status, 200);
-  assert.equal(service.update.mock.callCount(), 0);
+  assert.equal(service.updateOwnProfile.mock.callCount(), 0);
   assert.equal(service.updateOwnPassword.mock.callCount(), 1);
   assert.deepEqual(service.updateOwnPassword.mock.calls[0].arguments, [
-    1,
+    '1',
     'original-password',
     {
       name: 'Updated name',

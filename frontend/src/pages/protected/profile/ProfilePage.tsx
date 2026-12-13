@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useOutletContext, useRevalidator } from 'react-router';
+import { useNavigate, useOutletContext, useRevalidator } from 'react-router';
 import { PasswordField } from '../../../components/passwordField';
 import { Axios } from '../../../config/axios';
 import type { User } from '../../../types/user';
@@ -44,6 +44,7 @@ function AccountProfile({
   setAccountChangeMessage,
 }: AccountProfileProps) {
   const { revalidate } = useRevalidator();
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const {
     register,
@@ -78,6 +79,15 @@ function AccountProfile({
         password: password || undefined,
         currentPassword: password ? currentPassword : undefined,
       });
+      if (password) {
+        // The server revokes every session on a password change, including this one.
+        void navigate('/', {
+          replace: true,
+          state: { notice: 'Password changed. Please sign in again.' },
+        });
+        return;
+      }
+
       reset({ name: data.name, email: data.email, ...emptyPasswordFields });
       setSaved(true);
       await revalidate();

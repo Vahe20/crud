@@ -1,4 +1,5 @@
 import type { RequestHandler } from 'express';
+import { toApiUser } from '../../db/user-id';
 import { clearAuthCookies, setAuthCookies } from '../../utils/auth-cookies';
 import { loginSchema, registerSchema } from './auth.schema';
 import type { AuthService } from './auth.service';
@@ -15,7 +16,7 @@ export function createAuthController(service: AuthService) {
 
     const { user, accessToken, refreshToken, expiresAt } = await service.register(input.data);
     setAuthCookies(res, accessToken, refreshToken, expiresAt);
-    res.status(201).json({ user });
+    res.status(201).json({ user: toApiUser(user) });
   };
 
   const login: RequestHandler = async (req, res) => {
@@ -32,11 +33,11 @@ export function createAuthController(service: AuthService) {
     }
 
     setAuthCookies(res, session.accessToken, session.refreshToken, session.expiresAt);
-    res.json({ user: session.user });
+    res.json({ user: toApiUser(session.user) });
   };
 
   const me: RequestHandler = (_req, res) => {
-    res.json({ user: res.locals.user });
+    res.json({ user: toApiUser(res.locals.user) });
   };
 
   const refresh: RequestHandler = async (req, res) => {

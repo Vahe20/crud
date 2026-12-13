@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { AuthRepository } from '../../db/types';
 import {
   hashTokenId,
   REFRESH_TTL,
@@ -8,7 +9,6 @@ import {
   verifyRefreshToken,
 } from '../../utils/jwt';
 import { hashPassword, verifyPassword } from '../../utils/password';
-import type { AuthRepository } from './auth.repository';
 import type { LoginDto, RegisterDto } from './auth.schema';
 
 export class AuthService {
@@ -52,6 +52,7 @@ export class AuthService {
     const nextTokenId = randomUUID();
     const rotated = await this.auth.rotateRefreshToken(
       sessionId,
+      userId,
       currentHash,
       hashTokenId(nextTokenId),
     );
@@ -88,7 +89,7 @@ export class AuthService {
     };
   }
 
-  private issueTokens(userId: number, sessionId: string, tokenId: string, expiresAt: Date) {
+  private issueTokens(userId: string, sessionId: string, tokenId: string, expiresAt: Date) {
     return {
       accessToken: signAccessToken(userId, sessionId),
       refreshToken: signRefreshToken(userId, sessionId, expiresAt, tokenId),

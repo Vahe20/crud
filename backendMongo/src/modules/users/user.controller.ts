@@ -69,11 +69,6 @@ export function createUserController(service: UserService) {
       return;
     }
 
-    if (id.data === res.locals.user.id && input.data.password !== undefined) {
-      res.status(400).json({ message: 'Change your own password in your profile' });
-      return;
-    }
-
     res.json(await service.update(id.data, input.data));
   };
 
@@ -95,7 +90,7 @@ export function createUserController(service: UserService) {
     }
 
     if (password === undefined) {
-      res.json(await service.update(userId, profile));
+      res.json(await service.updateOwnProfile(userId, profile));
       return;
     }
 
@@ -144,11 +139,6 @@ export function createUserController(service: UserService) {
       res.status(400).json({ message: 'Invalid user ID' });
       return;
     }
-    if (id.data === res.locals.user.id) {
-      res.status(400).json({ message: 'You cannot delete your own admin account' });
-      return;
-    }
-
     await service.delete(id.data);
     res.sendStatus(204);
   };

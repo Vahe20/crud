@@ -6,8 +6,8 @@ import { setImmediate } from 'node:timers/promises';
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { PostgresAuthRepository } from '../src/db/postgres/auth.repository';
 import { PrismaClient } from '../src/generated/prisma/client';
-import { AuthRepository } from '../src/modules/auth/auth.repository';
 import { startSessionCleanup } from '../src/modules/auth/session-cleanup';
 
 test('cleans the oldest expired sessions in bounded batches and leaves active sessions', async (t) => {
@@ -31,7 +31,7 @@ test('cleans the oldest expired sessions in bounded batches and leaves active se
     await database.close();
   });
 
-  const auth = new AuthRepository(prisma, schema);
+  const auth = new PostgresAuthRepository(prisma, schema);
   const user = await prisma.user.create({
     data: { name: 'Test user', email: 'test@example.test' },
   });
@@ -82,7 +82,7 @@ test('retries a failed batch on the next interval and cancels a scheduled pass',
   const now = new Date('2030-01-01T00:00:00.000Z');
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now });
   const warn = t.mock.method(console, 'warn', () => {});
-  const remove = t.mock.fn<AuthRepository['deleteExpiredSessions']>(async () => 0);
+  const remove = t.mock.fn<PostgresAuthRepository['deleteExpiredSessions']>(async () => 0);
   remove.mock.mockImplementationOnce(async () => {
     throw new Error('Test database unavailable');
   });

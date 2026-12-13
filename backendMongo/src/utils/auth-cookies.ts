@@ -1,10 +1,10 @@
 import type { Response, CookieOptions } from 'express';
-import { env } from '../config/env';
+import { cookieSecure } from '../config/env';
 import { ACCESS_TTL } from './jwt';
 
 const baseOptions: CookieOptions = {
   httpOnly: true,
-  secure: env.NODE_ENV === 'production',
+  secure: cookieSecure,
   sameSite: 'lax',
 };
 
